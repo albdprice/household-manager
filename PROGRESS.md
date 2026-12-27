@@ -10,6 +10,12 @@ Work through [the roadmap](ROADMAP.md) in order. Each entry below records the ch
 - Ran the editor, export, intake and privacy regression suite against isolated fictional inputs. Restored a fictional weekly archive into a temporary folder and compared the kitchen components with the originals.
 - Outstanding recovery work includes an encrypted off-device restore drill. A local structural check alone cannot verify that a second device is recoverable.
 
+## 2.2 · Today and cash review
+
+- Added coverage for seven full days, including complete and partial diaries, blank days and weigh-in counts. Read-only checks separate duplicate or missing links and split discrepancies from statement reviews. A balance more than seven days old prompts review.
+- Added 30, 60 and 90-day Cash calendar shortcuts. Each account uses signed integer-cent movements in the same order as its table. The plotted low starts today after earlier reservations, includes intraday changes and ignores planned credits. The offline snapshot shows 90 days.
+- Tested the SVG, a transfer with an unconfirmed receiving side, planned pay, receipt splits, missing records, stale balances and read-only behaviour. Also checked that a forced database path fails the commit check.
+
 ## Next work
 
-Build the Today coverage review and account cash charts. Reuse the same signed amounts and linked receipt identifiers as the ledger. Test incomplete days, excluded credits, intraday lows, stale balances and missing links.
+Build the spending calendar, then reconcile category variance and income allocation charts to the ledger. Check refunds, transfers and partial periods before adding scenarios. Keep the independent off-device drill open until a second copy has been restored.

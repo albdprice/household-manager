@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 CODE = """bridge.py briefing.py daily.py dashboard.py finance.py home.css household.py intake.py
-kitchen.py ledger.js ledger.py meals.py monthly.html organizer.py phone.py planning.py reviewbox.py
+kitchen.py ledger.js ledger.py meals.py monthly.html organizer.py phone.py planning.py record_review.py reviewbox.py
 reviews.py routines.py safeguards.py spending.js spending.py supplies.py toronto_weather.py vitals.py
 water.js weighins.py verify_restore.py migrations.py preferences.py setup_household.py test_household.py test_links.py""".split()
 LAUNCHERS = ['Start.command','Phone.command','Import Health.command','Encrypted-Backup.command']

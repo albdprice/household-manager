@@ -243,6 +243,42 @@ if __name__=='__main__':
     result={r[0]:r for r in planning.project(db,app.date.today()+timedelta(days=2))[0]}
     assert result['Checking test'][4]==92500 and result['Savings test'][4]==4000
     assert b'Below floor by $15.00' in request('/?page=outlook')
+    import record_review
+    changes=db.total_changes
+    trace={}
+    views,_=planning.project(db,app.date.today()+timedelta(days=30),trace)
+    assert trace['Checking test']==[(day,100000),(tomorrow,92500)]
+    assert trace['Savings test']==[(day,4000)]
+    report=planning.calendar_view(db,{})
+    assert 'Credits excluded 1' in report and 'Debits reserved 1' in report
+    for span in (30,60,90):
+        end=str(app.date.today()+timedelta(days=span))
+        assert f'until={end}' in report
+        result_html=planning.calendar_view(db,dict(until=end))
+        assert f'Cash through {end}' in result_html
+        for svg in re.findall(r'<svg.*?</svg>',result_html):
+            ElementTree.fromstring(svg)
+    assert 'Last 7 full days' in app.organizer.today_panel(db,True,app.form)
+    review=record_review.panel(db,app.date.today(),[],{'Sample':{'date':'2001-01-01'}},lambda k,v:v)
+    assert 'last balance' in review and 'Issued' in review
+    assert db.total_changes==changes
+    with sqlite3.connect(':memory:') as audit:
+        audit.executescript("""
+        CREATE TABLE receipt_parts(id, part);
+        CREATE TABLE receipt_links(id);
+        CREATE TABLE transactions(id, cents);
+        INSERT INTO receipt_parts VALUES('a','a'),('a','b');
+        INSERT INTO receipt_links VALUES('a'),('b');
+        INSERT INTO transactions VALUES('a',100),('b',200);
+        """)
+        events=[dict(type='receipt',id='a',paid_cents=300)]
+        assert not record_review.check_receipts(audit,events)
+        audit.execute("INSERT INTO receipt_parts VALUES('ghost','b')")
+        audit.execute("INSERT INTO receipt_links VALUES('missing')")
+        problems=str(record_review.check_receipts(audit,events))
+        assert 'multiple receipts' in problems and 'without receipt' in problems and 'without spending' in problems
+        assert 'differs' in str(record_review.check_receipts(audit,[dict(events[0],paid_cents=201)]))
+    print('Cash paths, excluded credits, accessible charts and read-only receipt checks passed.')
     add('claims',record=1,name='Trip',stage='Deposited',account='Checking test',deposited=day,cents=200)
     add('funds',name='Rainy day',kind='Emergency',due=tomorrow,cents=300,saved_cents=50)
     assert b'$250.00' in request('/?page=funds') and b'Rainy day' in request('/?page=funds')

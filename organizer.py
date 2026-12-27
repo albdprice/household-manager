@@ -165,7 +165,7 @@ def agenda(db,today):
     return sorted(items)
 
 def today_panel(db,offline,form):
-    import planning,supplies,spending
+    import planning,supplies,spending,record_review
     now=date.today();day=str(now)
     mode,hold=settings(db)
     link=lambda k,title:dashboard.link(k,title,offline)
@@ -210,6 +210,7 @@ def today_panel(db,offline,form):
     out+='<h3>Tomorrow & upcoming</h3>'+(events_html(upcoming[:3]) or '<p>No upcoming dates recorded for 30 days.</p>')
     if len(upcoming)>3:out+='<details><summary>All dates through '+str(now+timedelta(days=30))+'</summary>'+events_html(upcoming[3:])+'</details>'
     out+='</article>'
+    out+=record_review.panel(db,now,events,planning.observations(db),link)
     out+=spending.panel('today',day[:7],offline)
     out+='<details class=panel><summary>Last updates & coverage</summary>'
     rows=[(key,get(db,f'SELECT max(date) FROM {t} WHERE date<=?',(day,)) or 'Unknown') for key,t in [('Spending','transactions'),('Daily check-in','daily'),('Debt balances','debts'),('Training','training')]]

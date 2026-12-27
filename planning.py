@@ -46,11 +46,13 @@ def movements(db,end):
         (SELECT 1 FROM flows WHERE transaction_id=transactions.id AND status!='Cancelled')""",(str(min(end,date.today())),)):
         yield r['date'],r['description'] or r['category'],r['account'],-r['cents'],'Spending'
 
-def project(db,end):
+def project(db,end,trace=None):
+    today=str(date.today())
     bases=observations(db)
     entries=defaultdict(list)
     missing=set()
     for d,name,key,cents,status in sorted(movements(db,end),key=lambda r:(r[0],r[3])):
+        if d>str(end):continue
         if key not in bases:
             if status!='Spending':missing.add(key)
             continue
@@ -59,36 +61,90 @@ def project(db,end):
     results=[]
     for key,base in bases.items():
         running=low=base['cents']
-        day=base['date']
+        day=today
+        points=[(today,running)]
         data=[]
         for d,name,cents,status in entries[key]:
             if cents>0 and status in ('Pending','Planned'):
                 data.append((d,name,status+' · excluded',cash(cents),cash(running)))
                 continue
             running+=cents
-            if running<low:low,day=running,d
+            if d<today:
+                low=running
+                points[0]=(today,running)
+            else:
+                points.append((d,running))
+                if running<low:low,day=running,d
             data.append((d,name,status,cash(cents),cash(running)))
+        if trace is not None:trace[key]=points
         results.append((key,base,low,day,running,data))
     return results,missing
+
+
+def cash_chart(key, points, end, floor, rows):
+    """Use unrounded running balances, including separate movements on the same day."""
+    today = date.fromisoformat(points[0][0])
+    span = max((end-today).days, 1)
+    minimum_day, minimum = min(points, key=lambda r:r[1])
+    bottom = min(minimum, floor)
+    top = max(max(n for d,n in points), floor)
+    if top == bottom:
+        top += 100
+        bottom -= 100
+    def x(day):
+        return round(117+471*(date.fromisoformat(day)-today).days/span,1)
+    def y(cents):
+        return round(147-122*(cents-bottom)/(top-bottom),1)
+    path = f'M117 {y(points[0][1])}'
+    for day,n in points[1:]:
+        path += f'H{x(day)}V{y(n)}'
+    path += 'H588'
+    low_color = '#ac3e23' if minimum<floor else '#156758'
+    reserved = sum(status in ('Pending','Planned') for _,_,status,_,_ in rows)
+    excluded = sum(status.endswith(' · excluded') for _,_,status,_,_ in rows)
+    out = ['<figure class="cash-track"><div class="axis">',
+           '<svg viewBox="0 0 610 188" role="img">',
+           f'<title>{h(key)} · low {cash(minimum)} on {minimum_day} · floor {cash(floor)}</title>']
+    for n in [top, (top+bottom)//2, bottom]:
+        out.append(f'<path d="M117 {y(n)}H588" stroke="#d4e2de"/><text x="109" y="{y(n)+4}" text-anchor="end">{cash(n)}</text>')
+    out += [f'<path d="{path}V147H117Z" fill="#d7efe2" opacity=".65"/>',
+            f'<path d="M117 {y(floor)}H588" stroke="#b46517" stroke-width="2" stroke-dasharray="5 4"/>',
+            f'<path d="{path}" fill="none" stroke="#126958" stroke-width="3"/>',
+            f'<circle cx="{x(minimum_day)}" cy="{y(minimum)}" r="5" fill="{low_color}" stroke="white"/>']
+    offsets = [0,span//2,span] if span>=4 else [0,span] if today!=end else [0]
+    for offset in offsets:
+        d = today+timedelta(days=offset)
+        align = 'start' if not offset else 'end' if offset==span else 'middle'
+        out.append(f'<text x="{x(str(d))}" y="174" text-anchor="{align}">{d:%b %d}</text>')
+    out.append(f'</svg></div><figcaption><strong>Low {cash(minimum)} · {minimum_day}</strong> · Dashed floor {cash(floor)} · Debits reserved {reserved} · Credits excluded {excluded}</figcaption></figure>')
+    return ''.join(out)
 
 def horizon():
     return next((d for d in pref.ACTIVE_PAY if d>date.today()),date.today()+timedelta(days=30))
 
 def calendar_view(db,q):
     today=date.today()
-    end=date.fromisoformat(q['until']) if q.get('until') else horizon()
+    end=date.fromisoformat(q['until']) if q.get('until') else (today+timedelta(days=90) if q.get('offline') else horizon())
     out=f'<article><h2>Cash through {end}</h2><p>Account aliases must match exactly. Uses dated balances, subsequent Spending and cash movements. Planned debits stay reserved until cleared or cancelled. Expected credits are excluded. Review missing bills, renewals and debt payments separately below.</p>'
     if not q.get('offline'):out+=f'<form><input type=hidden name=page value=outlook><label>Through<input type=date name=until min="{today}" value="{end}"></label><button>Refresh</button></form><p><a href="/?page=accounts">Update balances</a> · <a href="/?page=flows">Schedule or reconcile</a> · <a href="/?page=claims">Check reimbursements</a></p>'
     if end<today:raise ValueError('Choose today or later.')
-    results,missing=project(db,end)
+    if not q.get('offline'):
+        out+='<nav class="cash-range" aria-label="Forecast horizon">'
+        for days in (30,60,90):
+            target=today+timedelta(days=days)
+            out+=f'<a href="/?page=outlook&amp;until={target}" aria-current="{str(target==end).lower()}">{days} days</a>'
+        out+='</nav>'
+    trace={}
+    results,missing=project(db,end,trace)
     if not results:out+='<p>Add a dated balance to begin.</p>'
     for key,b,low,d,n,rows in results:
         threshold=b['floor_cents'] or 0
-        out+=f'<h3>{h(key)} · {cash(n)} projected</h3><p>{b["date"]} · {h(b["basis"])} {cash(b["cents"])} · Low {cash(low)} on {d} · Floor {cash(threshold)}</p>'
+        out+=f'<h3>{h(key)} · {cash(n)} projected</h3><p>{b["date"]} · {h(b["basis"])} {cash(b["cents"])} · Opening today {cash(trace[key][0][1])}</p>'
+        out+=cash_chart(key,trace[key],end,threshold,rows)
         if low<threshold:out+=f'<p class=flag>Below floor by {cash(threshold-low)}</p>'
         if rows:out+=table('Date|Item|State|Change|Running balance',rows)
     if missing:out+='<p>No opening balance for '+h(', '.join(sorted(missing)))+'. Review these accounts separately.</p>'
-    out+='<p>Same-day cleared entries are assumed included in closing observations. Do not duplicate spending as a second movement. Link matching IDs in Cash movements. Card repayments are transfers. Reserves are virtual.</p></article>'
+    out+='<p>Charts begin today after earlier activity and outstanding reservations. Lows include debits before credits on the same date. Same-day cleared entries are assumed included in closing observations. Do not duplicate spending as a second movement. Link matching IDs in Cash movements. Card repayments are transfers. Reserves are virtual.</p></article>'
     due=[]
     for r in db.execute("SELECT * FROM recurring WHERE status NOT IN ('Cancelled','Covered','Income estimate','Pending','Deposited','Reconciled')"):
         when=reviews.next_window(r['timing'],today)

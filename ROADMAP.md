@@ -6,20 +6,21 @@ This is the work order. A checked box means the implementation and its local che
 
 ## 2.1 · Private records and reusable software
 
-1. [ ] Create an independent local Git history from reviewed source. Keep runtime folders, generated reports, mail, backups, credentials, personal prompts and previous versions outside it. Refuse unreviewed additions.
-2. [ ] Move personal defaults, seed records, payroll, account names, local deadlines, menus and household-specific exceptions outside shared code. Use explicit configuration for dates, goals and optional weather. Preserve existing installations.
-3. [ ] Start with a blank household. Offer an optional, wholly fictional 90-day demo. Require a new destination and protect existing data. Never seed personal examples on first run.
-4. [ ] Record database versions, refuse newer schemas, back up before upgrading, run changes in order and verify a second run changes nothing. Test old schemas using synthetic fixtures.
-5. [ ] Test blank setup, demo, editor, exports, privacy and restoration locally on sample data. Configure continuous integration for clean checkouts. Never send a live household to CI.
-6. [ ] Test recovery into a separate directory. Check SQLite integrity and the corresponding kitchen files together. Keep encrypted off-device copies under the owner's control. Record when a real restore was last verified.
+1. [x] Create an independent local Git history from reviewed source. Keep runtime folders, generated reports, mail, backups, credentials, personal prompts and previous versions outside it. Refuse unreviewed additions.
+2. [x] Move personal defaults, seed records, payroll, account names, local deadlines, menus and household-specific exceptions outside shared code. Use explicit configuration for dates, goals and optional weather. Preserve existing installations.
+3. [x] Start with a blank household. Offer an optional, wholly fictional 90-day demo. Require a new destination and protect existing data. Never seed personal examples on first run.
+4. [x] Record database versions, refuse newer schemas, back up before upgrading, run changes in order and verify a second run changes nothing. Test old schemas using synthetic fixtures.
+5. [x] Test blank setup, demo, editor, exports, privacy and restoration locally on sample data. Configure continuous integration for clean checkouts. Never send a live household to CI.
+6. [x] Test recovery into a separate directory. Check SQLite integrity and the corresponding kitchen files together. Record when a real local restore was last verified.
+7. [ ] Test encrypted off-device recovery under the owner’s control.
 
 **Exit check** — A new operator can run the source without the original owner's files. A clean install has no balances, goals inferred from personal history, appointments, purchases, workouts or meal history. The active installation still opens and existing records reconcile.
 
 ## 2.2 · Today and financial visibility
 
-1. [ ] Put a short list of actionable items, current weather if enabled, quick entries and important coverage gaps before detailed charts. Distinguish blank, estimated, planned, logged and reconciled. Let people drill down to the source.
-2. [ ] Add 30, 60 and 90-day projected cash charts by account. Show the minimum, its date, reserve floor, planned debits and excluded unconfirmed credits. Keep any hypothetical income in a separate scenario.
-3. [ ] Add an independent, read-only check for duplicate receipt links, orphaned records, unreconciled claims, stale balances and incomplete days. Separate findings from items requiring human judgement.
+1. [x] Put a short list of actionable items, current weather if enabled, quick entries and important coverage gaps before detailed charts. Distinguish blank, estimated, planned, logged and reconciled. Let people drill down to the source.
+2. [x] Add 30, 60 and 90-day projected cash charts by account. Show the minimum, its date, reserve floor, planned debits and excluded unconfirmed credits. Keep any hypothetical income in a separate scenario.
+3. [x] Add an independent, read-only check for duplicate receipt links, orphaned records, unreconciled claims, stale balances and incomplete days. Separate findings from items requiring human judgement.
 4. [ ] Build a spending calendar heatmap, monthly budget variance waterfall and a flow diagram showing where income goes. Reconcile every view to the signed ledger. Exclude internal transfers, duplicate repayments and estimates. Keep incomplete periods visible.
 5. [ ] Extend debt reduction, net worth and subscription views with history, annual equivalents, renewal dates and an income-gap simulator. Explain differences in date coverage.
 6. [ ] Add saved filters, global search across records, compact mobile forms, keyboard navigation, accessible chart tables and configurable modules. Test at 320, 390, 768 and 1440 px on real browsers.

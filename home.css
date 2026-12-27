@@ -180,3 +180,18 @@ input:focus,button:focus,select:focus,textarea:focus,summary:focus{outline:3px s
  .weigh form{grid-template-columns:1fr auto;gap:5px 10px}
  .weigh label{grid-column:1/-1}
 }
+
+/* Full-day coverage and projected account paths */
+.audit summary{color:#174e48;font-weight:600;cursor:pointer}
+.coverage-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:5px}
+.coverage-week>div{padding:8px 4px;border-radius:5px;font-size:13px;text-align:center;background:#edf1ef;color:#465854}
+.coverage-week [data-diary=Complete]{background:#d7efe2;color:#174e48}
+.coverage-week [data-diary=Partial]{background:#fff0cd;color:#7d4609}
+.cash-range{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+.cash-range a{background:#edf4f2;color:#14534b;border-radius:6px;text-decoration:none;padding:6px 12px}
+.cash-range a[aria-current=true]{color:white;background:#146358}
+.cash-track{margin:12px 0 20px}
+.cash-track svg{display:block;width:100%;height:auto;max-width:780px;fill:#284e47;font-size:13px;font-variant-numeric:tabular-nums}
+.cash-track figcaption{font-size:14px;color:#3e5d55}
+.cash-track strong{color:#154740}
+@media(max-width:530px){.cash-track svg{min-width:460px}.cash-track .axis{overflow-x:auto}}
