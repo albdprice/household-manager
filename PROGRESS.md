@@ -22,6 +22,11 @@ Work through [the roadmap](ROADMAP.md) in order. Each entry below records the ch
 - Added a 28-day rolling average to the existing daily points, 7-day trend, 90-day view and tabular equivalents. Each window requires two observed days. A day without a reading breaks the chart line. There is no calorie target or automatic exercise adjustment.
 - Checked missing dates, two measurements, same-day precedence, chart markup and Training display using generated examples.
 
+## One source checkout
+
+- The read-only installation check compares shared source and launchers to a clean checkout, then compares the checkout to its last fetched upstream. Separate settings and private extensions stay local.
+- Verified unchanged installations, a changed module, a deleted module and a redirected path. A failed comparison leaves the installation untouched.
+
 ## Next work
 
 Build the spending calendar, then reconcile category variance and income allocation charts to the ledger. Check refunds, transfers and partial periods before adding scenarios. Keep the independent off-device drill open until a second copy has been restored.

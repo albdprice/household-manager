@@ -1,4 +1,5 @@
 """Validate the complete Git index, including files staged with --force."""
+import argparse
 from pathlib import Path
 import re
 import subprocess
@@ -45,5 +46,51 @@ def verify_index():
     print(f'Checked {len(found)} approved text files in the Git index.')
 
 
+def compare_install(folder):
+    """Compare only the installer manifest. Never inspect local settings or records."""
+    from setup_household import CODE, LAUNCHERS
+    source = Path(__file__).resolve().parent
+    if not folder.is_dir() or folder.resolve() == source:
+        raise ValueError('Choose a separate installed household directory.')
+    problems = []
+    for name in sorted(CODE + LAUNCHERS):
+        if Path(name).name != name or name.startswith('.') or name.startswith('private_'):
+            raise ValueError('Unsafe path in the installer manifest.')
+        reference, installed = source / name, folder / name
+        if installed.is_symlink() or not installed.is_file():
+            problems.append('Missing or redirected file — '+name)
+        elif installed.read_bytes() != reference.read_bytes():
+            problems.append('Content differs — '+name)
+        elif name in LAUNCHERS and not installed.stat().st_mode & 0o100:
+            problems.append('Launcher is not executable — '+name)
+    return problems
+
+
+def check_install(folder):
+    root = Path(__file__).resolve().parent
+    if Path.cwd().resolve() != root:
+        raise SystemExit('Run the check from the source checkout.')
+    if git('status','--porcelain','--untracked-files=no'):
+        raise SystemExit('Review the source changes before comparing the installation.')
+    revision = git('rev-parse','--short','HEAD').decode().strip()
+    issues = compare_install(folder)
+    if issues:
+        raise SystemExit('\n'.join(issues))
+    print('All installed software and launchers match commit '+revision+'.')
+    tracking = git('for-each-ref','--format=%(upstream:short)','refs/heads/'+
+                   git('branch','--show-current').decode().strip()).decode().strip()
+    if tracking:
+        if git('rev-parse','HEAD') != git('rev-parse',tracking):
+            raise SystemExit('The checkout differs from the last fetched '+tracking+'.')
+        print('Matches the last fetched '+tracking+'. No network request was made.')
+    else:
+        print('No upstream branch is configured. Comparison was local only.')
+
+
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--installation', type=Path, help='Also check an installed copy, read-only')
+    args = parser.parse_args()
     verify_index()
+    if args.installation is not None:
+        check_install(args.installation.expanduser())

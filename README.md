@@ -48,6 +48,14 @@ python3 test_household.py
 python3 test_distribution.py
 ```
 
+Use one source checkout for application development. Keep each installation outside that checkout. To compare an installed copy against a clean commit, run the following from the source checkout.
+
+```sh
+python3 check_release.py --installation "$HOME/My Household"
+```
+
+This command reads the shared software files and launcher permissions only. It reports local differences and compares the commit to the last fetched upstream branch when available. It does not fetch, overwrite changes or open household records.
+
 The release check inspects the staged Git tree. Review changes manually as well. Only approve source files, portable launchers and fictional examples. Avoid pasting real records into code, test fixtures, screenshots or issue reports.
 
 See [the roadmap](ROADMAP.md) and [the implementation log](PROGRESS.md).

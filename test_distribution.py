@@ -10,6 +10,7 @@ import tempfile
 
 from setup_household import install
 from verify_restore import verify
+from check_release import compare_install
 
 
 def run(folder, *args, ok=True):
@@ -26,6 +27,18 @@ def test():
         for dest in (blank, demo):
             assert (dest/'Household.html').is_file() and (dest/'Finance.html').is_file()
             run(dest, '-c', 'import household as h; db=h.connect(); [h.page(db,dict(page=k)) for k in h.titles]; db.close()')
+        assert not compare_install(blank) and not compare_install(demo)
+        source = blank/'daily.py'
+        original = source.read_bytes()
+        source.write_bytes(original+b'\n# A local edit\n')
+        assert compare_install(blank) == ['Content differs — daily.py']
+        source.unlink()
+        assert compare_install(blank) == ['Missing or redirected file — daily.py']
+        source.symlink_to(blank/'household_config.json')
+        assert compare_install(blank) == ['Missing or redirected file — daily.py']
+        source.unlink()
+        source.write_bytes(original)
+        assert not compare_install(blank)
         assert 'Fictional demonstration' in (demo/'Household.html').read_text()
         for dest in (blank, Path(__file__).parent/'unsafe-installation'):
             try:
