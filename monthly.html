@@ -1,0 +1,176 @@
+<div id="money">
+<form id="period"><button type="button" id="prev" aria-label="Previous month">‹</button>
+<label>Month<select id="mo"></select></label><label>Year<select id="yr"></select></label>
+<button type="button" id="next" aria-label="Next month">›</button><button type="button" id="now">This month</button></form>
+<p id="ledgerLinks"></p>
+<div id="numbers" class="cards" aria-live="polite"></div>
+<p>Partial records. A dash means no entries. Limits are plans. Check pending charges and cash before buying.</p>
+__EXPENSE_PANEL__
+<div id="flow"></div>
+<article><h2>Category limits</h2>
+<p>Colour identifies the category. Stripes show reserved amounts. Labels show payment status and pace. Estimates use recorded activity only. Unlinked cleared payments reduce room until matched.</p><label>Show<select id="attention"><option>All categories</option><option>Needs attention</option><option>Flexible</option><option>Fixed</option><option>Irregular</option></select></label><p id="legend"></p>
+<div id="limits"></div></article>
+<article><h2>Check a purchase</h2>
+<div class="cards"><label>Category<select id="choice"></select></label>
+<label>Proposed cost (CAD)<input id="cost" type="number" min="0" step="0.01" placeholder="0.00"></label></div>
+<p id="verdict" aria-live="polite"></p>This check saves nothing. Reserve upcoming bills first.</article>
+<article><h2 id="trendTitle">Year at a glance</h2>
+<label>Compare by category<select id="series"></select></label>
+<p>Each pair uses the same dollar scale. Dark bars show signed net spending by magnitude, light bars show limits. Select a month to inspect it.</p>
+<div id="trend"></div></article>
+<article><details><summary>How to use this view</summary>
+<p><b>Daily</b> Check a purchase before committing. Log the final amount once in Spending. Kitchen receipts already count. Use the same category for refunds and a separate Income category for pay.</p>
+<p><b>Weekly</b> Open Review only and check unusual changes against bank and card statements. Check Bills and Recurring for commitments before using any remainder. Review categories without limits and overspending.</p>
+<p><b>Monthly</b> Open Spending trends. Choose 6, 12 or 24 months and select a category, then a subcategory. Review partial coverage before comparing changes. Mark a verified month in Notes using topic Month close, title YYYY-MM and details beginning Reconciled. Set next month’s limits in Budgets. Check the cash plan against pay dates, debt payments and one-off expenses.</p>
+<p><b>Quarterly</b> Compare the last three closed months with the prior three. Drill into fees, subscriptions and one-off purchases.</p>
+<p><b>Yearly</b> Review each category across the year, check gaps, update annual renewals and export the reconciled year from Start.command.</p>
+</details></article>
+<noscript>Enable JavaScript for monthly charts. The ledger tables remain available in the snapshots.</noscript>
+</div>
+<script>
+(() => {
+const {months,cash,closing={},start=null,pending=null,day,palette,current,initial,offline} = __DATA__;
+const get = id => document.getElementById(id);
+const money = n => n == null ? '—' : (n/100).toLocaleString('en-CA',{style:'currency',currency:'CAD'});
+const names = 'January February March April May June July August September October November December'.split(' ');
+const years = new Set([...Object.keys(months),current,initial].map(x=>+x.slice(0,4)));
+years.add(+current.slice(0,4)+1);
+const mo=get('mo'), yr=get('yr'), choice=get('choice'), series=get('series'), cost=get('cost');
+names.forEach((n,i)=>mo.add(new Option(n,i+1)));
+function node(parent,tag,text='',cls=''){
+  const e=document.createElement(tag);
+  e.textContent=text; e.className=cls; parent.append(e); return e;
+}
+function rows(key){return Object.entries(months[key] || {}).map(([name,r])=>({name,...r}));}
+function sum(list,field){
+  const values=list.filter(r=>r[field]!=null);
+  return values.length ? values.reduce((s,r)=>s+r[field],0) : null;
+}
+function bar(parent,n,max,cls,colour){
+  const rail=node(parent,'div','','rail');
+  const fill=node(rail,'div','',cls);
+  if(colour)fill.style.backgroundColor=colour;
+  fill.style.width=Math.min(100,100*Math.abs(n||0)/(max||1))+'%';
+}
+let key, list;
+function check(){
+  const r=list[choice.selectedIndex], result=get('verdict');
+  if(!r || r.limit==null) result.textContent='No limit set. Review or assign a budget first.';
+  else if(!cost.validity.valid) result.textContent='Enter a positive amount with up to two decimals.';
+  else {
+    const left=r.limit-(r.spent||0)-(r.reserved||0)-(r.unlinked||0)-Math.round(Number(cost.value)*100);
+    result.textContent=left<0 ? money(-left)+' over this limit. Defer or revise the plan.' :
+      money(left)+' left in this category'+(cost.value?' after this purchase.':'.');
+  }
+  if(closing[key]<0) result.textContent+=' Projected closing balance is negative.';
+  else if(cash[key]<0) result.textContent+=' Planned outflows exceed this month’s pay.';
+}
+function trend(){
+  const box=get('trend'); box.replaceChildren();
+  get('trendTitle').textContent=yr.value+' at a glance';
+  const data=names.map((name,i)=>{
+    const all=rows(yr.value+'-'+String(i+1).padStart(2,'0'));
+    const part=series.value ? all.filter(r=>r.name===series.value) : all;
+    return [sum(part,'spent'),sum(part,'limit')];
+  });
+  const max=Math.max(...data.flat().map(Math.abs));
+  data.forEach(([spent,limit],i)=>{
+    const line=node(box,'div','','pair'+(i+1===+mo.value?' selected':''));
+    const btn=node(line,'button',names[i].slice(0,3)); btn.onclick=()=>{show(+yr.value,i+1);get('period').scrollIntoView()};
+    const bars=node(line,'div'); bar(bars,spent,max,'used',rows(yr.value+'-'+String(i+1).padStart(2,'0')).find(r=>r.name===series.value)?.colour); bar(bars,limit,max,'plan');
+    const label=node(line,'div'); node(label,'div',money(spent));node(label,'div',money(limit),'muted');
+  });
+}
+function show(y,m){
+  if(m===0){y--;m=12} if(m===13){y++;m=1}
+  if(y<1000||y>9999)return;
+  years.add(y); yr.replaceChildren();
+  [...years].sort().forEach(v=>yr.add(new Option(v,v)));
+  yr.value=y;mo.value=m;key=y+'-'+String(m).padStart(2,'0');
+  const panel=get('expense-history');
+  panel.dataset.month=key;
+  panel.dispatchEvent(new Event('month-change'));
+  list=rows(key).sort((a,b)=>Number(a.limit==null)-Number(b.limit==null)||a.name.localeCompare(b.name));
+  const links=get('ledgerLinks'); links.replaceChildren();
+  if(!offline){
+    for(const [page,label] of [['transactions','Spending'],['budgets','Budgets']]){
+      node(links,'a',label+' · '+key).href='/?page='+page+'&month='+key;
+    }
+    document.querySelector('input[name=year]').value=y;
+  }
+  const cards=get('numbers');cards.replaceChildren();
+  const spent=sum(list,'spent'), limit=sum(list,'limit');
+  const unplanned=list.filter(r=>r.limit==null);
+  for(const [label,value] of [[names[m-1]+' · Net logged',spent],['Limits',limit],['Unbudgeted net¹',sum(unplanned,'spent')]]){
+    node(node(cards,'article',label),'strong',money(value));
+  }
+  const flow=get('flow');flow.replaceChildren();
+  if(limit!=null){
+    const budgeted=list.filter(r=>r.limit!=null);
+    const held=sum(budgeted,'reserved')||0;
+    const gap=limit-(sum(budgeted,'spent')||0)-held-(sum(budgeted,'unlinked')||0);
+    node(flow,'p',money(Math.abs(gap))+(gap<0?' over':' left across')+' planned categories after '+money(held)+' in entered reservations. Check pending items and available cash.');
+  }
+  node(flow,'p','¹ Net entries in categories with no limit. Refunds reduce spending. Use Money sheet for income, transfers and other movements.');
+  if(cash[key]!=null){
+    const n=cash[key];
+    const end=closing[key];
+    node(flow,'article','Projected month-end '+money(end)+' · Net change '+money(n)+
+      '. Verify any costs outside the plan. Check payment dates before payday.',end<0?'warning':'hero');
+  }
+  /*LOCAL_SUMMARY*/
+  const limits=get('limits');limits.replaceChildren();
+  if(!list.length)node(limits,'p','No limits or spending recorded for this month.');
+  const max=Math.max(0,...unplanned.map(r=>Math.abs(r.spent||0)));
+  const prior=choice.value;
+  choice.replaceChildren();
+  list.forEach(r=>{
+    choice.add(new Option(r.name,r.name));
+    const actual=(r.spent||0)+(r.unlinked||0), held=r.reserved||0;
+    const left=r.limit==null?null:r.limit-actual-held;
+    const days=new Date(y,m,0).getDate();
+    const elapsed=key===current?day:key<current?days:0;
+    const pace=r.type==='Flexible' && elapsed && r.spent!=null && actual>=0?actual/elapsed:null;
+    const projection=pace==null?null:Math.round(pace*days);
+    const state=left==null?'Unknown limit':left<0?(actual>r.limit?'Over budget':'Overcommitted'):
+        r.unlinked?'Match payment':held?'Reserved':r.settled && r.type!=='Flexible' && left===0?'Settled':
+        r.spent==null?'No activity recorded':projection!=null && projection>r.limit?'Monitor pace':left===0?'At limit':'On track';
+    const filter=get('attention').value;
+    const alert=left==null||left<0||r.unlinked||state==='Monitor pace';
+    if(filter==='Needs attention'?!alert:filter!=='All categories' && filter!==r.type)return;
+    const line=node(limits,'div','','category');
+    const title=node(line,'b',r.name);title.style.borderLeft='6px solid '+r.colour;title.style.paddingLeft='9px';
+    node(line,'span',state+(left==null?'':left<0?' · '+money(-left)+' over':' · '+money(left)+' left'),left!=null&&left<0?'alert':'');
+    bar(line,left==null?r.spent:Math.max(0,actual),left==null?max:r.limit,'used',r.colour);
+    if(held && r.limit>0){
+      const rail=line.querySelector('.rail');
+      rail.style.display='flex';
+      const hold=node(rail,'div');
+      hold.style.background='repeating-linear-gradient(130deg,#fff 0 3px,'+r.colour+' 3px 6px)';
+      hold.style.width=Math.max(0,Math.min(100*held/r.limit,100-100*actual/r.limit))+'%';
+    }
+    node(line,'div',r.type+' · Net logged '+money(r.spent)+' / Limit '+money(r.limit)+(held?' · Reserved '+money(held):'')+(r.settled?' · Settled '+money(r.settled):'')+(r.unlinked?' · Match '+money(r.unlinked):''),'muted');
+    if(pace!=null)node(line,'div',money(Math.round(pace))+'/day'+(key===current?' · At this pace '+money(projection)+' by month-end':'')+(key===current && left!=null && elapsed<days?' · '+money(Math.max(0,Math.floor(left/(days-elapsed))))+'/day after today':''),'muted');
+  });
+  if(!limits.children.length)node(limits,'p','No matching categories.');
+  if(list.some(r=>r.name===prior))choice.value=prior;
+  else cost.value='';
+  choice.disabled=cost.disabled=!list.length;
+  const previous=series.value;series.replaceChildren(new Option('All categories',''));
+  const cats=Object.keys(months).filter(k=>k.startsWith(y+'-')).flatMap(k=>Object.keys(months[k]));
+  [...new Set(cats)].sort().forEach(c=>series.add(new Option(c,c)));
+  if(cats.includes(previous))series.value=previous;
+  check();trend();
+}
+for(const [name,c] of Object.entries(palette)){
+  const tag=node(get('legend'),'span',name,'swatch');tag.style.borderLeft='7px solid '+c;
+}
+get('attention').onchange=()=>show(+yr.value,+mo.value);
+get('prev').onclick=()=>show(+yr.value,+mo.value-1);
+get('next').onclick=()=>show(+yr.value,+mo.value+1);
+get('now').onclick=()=>show(...current.split('-').map(Number));
+mo.onchange=yr.onchange=()=>show(+yr.value,+mo.value);
+series.onchange=trend;cost.oninput=choice.onchange=check;
+show(...initial.split('-').map(Number));
+})();
+</script>
