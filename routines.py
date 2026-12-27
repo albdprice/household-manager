@@ -95,10 +95,11 @@ def _gear(rows, today):
     return html + '</article>'
 
 
-def _training(rows, today):
+def _training(rows, today, db):
+    import weighins
     start = today - timedelta(days=6)
     html = f'<article><h2>Training from {start} to {today}</h2>'
-    recent, planned, weights = [], [], []
+    recent, planned = [], []
     for row in rows:
         when = _date(row['date'])
         if not when:
@@ -106,9 +107,6 @@ def _training(rows, today):
         if when > today or row['entry_type']=='Planned':
             planned.append((when, row['activity']))
             continue
-        weight = _number(row['weight_kg'])
-        if weight:
-            weights.append((when, row['id'], weight))
         if when >= start and (_number(row['minutes']) or _number(row['distance_km'])):
             recent.append(row)
     if recent:
@@ -125,13 +123,20 @@ def _training(rows, today):
         html += _list('Sessions by activity', [f'{name} · {n}' for name, n in counts.most_common()])
     else:
         html += '<p>No sessions with a duration or distance logged in this window.</p>'
-    if weights:
-        when, _, weight = max(weights)
-        html += f'<p>Latest weight · {weight:g} kg on {when}</p>'
+    last_day = db.execute("""
+        SELECT max(date) FROM (
+            SELECT date FROM daily WHERE weight_kg>0
+            UNION ALL SELECT date FROM training WHERE weight_kg>0 AND coalesce(entry_type,'Completed')='Completed'
+        ) WHERE date<=?
+    """, (str(today),)).fetchone()[0]
+    if last_day:
+        _, values = weighins.history(db, date.fromisoformat(last_day), 1)
+        _, trend = weighins.history(db, today, 14)
+        html += f'<p>Latest weight · {weighins.number(values[0])} kg on {last_day} · {weighins.summary(trend)}</p>'
     html += _list('Planned sessions', [f'{when} · {name}' for when, name in sorted(planned)])
     html += ('<p>Log a swim, ride or walk with its date and actual minutes or kilometres. '
-             'Use 1 for easy effort and 10 for maximal effort. For a weigh-in, enter “Weight” '
-             'and leave duration and distance blank. Only recorded values contribute to totals.</p>'
+             'Use 1 for easy effort and 10 for maximal effort. Record weight on Today or in Daily check-in. '
+             'Only recorded values contribute to totals.</p>'
              '<p>Leave duration and distance blank for planned sessions until completed. '
              'Update the original entry afterwards.</p>')
     return html + '</article>'
@@ -140,4 +145,7 @@ def _training(rows, today):
 def render(db, key):
     """Return an escaped HTML summary for a supported section."""
     view = {'tasks': _tasks, 'gear': _gear, 'training': _training}[key]
-    return view(db.execute(f'SELECT * FROM "{key}" ORDER BY id').fetchall(), date.today())
+    rows = db.execute(f'SELECT * FROM "{key}" ORDER BY id').fetchall()
+    if key == 'training':
+        return _training(rows, date.today(), db)
+    return view(rows, date.today())

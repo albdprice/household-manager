@@ -195,3 +195,5 @@ input:focus,button:focus,select:focus,textarea:focus,summary:focus{outline:3px s
 .cash-track figcaption{font-size:14px;color:#3e5d55}
 .cash-track strong{color:#154740}
 @media(max-width:530px){.cash-track svg{min-width:460px}.cash-track .axis{overflow-x:auto}}
+
+.weight-key span:nth-child(3)::before{height:0;border-top:2px dashed #5b4ca1;background:none}

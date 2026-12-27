@@ -46,9 +46,13 @@ def number(kg):
     return '—' if kg is None else f'{kg:.2f}'.removesuffix('0')
 
 
-def week(data):
-    known = [v for v in data[-7:] if v is not None]
+def rolling(data, days):
+    known = [v for v in data[-days:] if v is not None]
     return (mean(known) if len(known) >= 2 else None), len(known)
+
+
+def week(data):
+    return rolling(data, 7)
 
 
 def summary(data):
@@ -93,14 +97,16 @@ def chart(dates, weights, days):
     for i in range(len(dates)-days, len(dates)):
         kg = weights[i]
         avg, count = week(weights[max(0, i-6):i+1])
-        samples.append((dates[i], kg, avg if kg is not None else None, count))
-    known = [kg for _, kg, _, _ in samples if kg is not None]
+        longer, logged = rolling(weights[max(0, i-27):i+1], 28)
+        samples.append((dates[i], kg, avg if kg is not None else None, count,
+                        longer if kg is not None else None, logged))
+    known = [kg for _, kg, *_ in samples if kg is not None]
     if not known:
         return ('<div class="weight-chart"><b>Weight (kg)</b>'
                 f'<p class="muted">No weigh-ins in the last {days} days. Save a weight on Today or in Daily check-in.</p></div>')
 
     # Rounded ticks, with a minimum 1 kg vertical range even for a flat series.
-    scale = known + [avg for _, _, avg, _ in samples if avg is not None]
+    scale = known + [value for sample in samples for value in (sample[2], sample[4]) if value is not None]
     low, high = min(scale), max(scale)
     raw = max(1, (high-low)*1.15)/4
     base = 10**floor(log10(raw))
@@ -110,15 +116,15 @@ def chart(dates, weights, days):
     def y(kg):
         return round(145 - (kg/step-first)*125/(last-first), 2)
     out = [f'<div class="weight-chart"><b>Weight (kg)</b> · {len(known)}/{days} days logged',
-           '<div class="weight-key"><span>Daily weight</span><span>7-day average</span></div>',
-           f'<svg role="img" aria-label="Weight in kilograms and trailing 7-day average over {days} days" viewBox="0 0 490 182">']
+           '<div class="weight-key"><span>Daily weight</span><span>7-day average</span><span>28-day average</span></div>',
+           f'<svg role="img" aria-label="Weight in kilograms and trailing 7-day and 28-day averages over {days} days" viewBox="0 0 490 182">']
     for index in range(first, last+1):
         level = index*step
         pos = y(level)
         out.append(f'<path d="M58 {pos}h415" stroke="#dae5df"/><text x="51" y="{pos+5}" text-anchor="end">{number(level)}</text>')
     dots, table = [], []
-    previous = None
-    for i, (day, kg, avg, count) in enumerate(samples):
+    previous = long_previous = None
+    for i, (day, kg, avg, count, longer, logged) in enumerate(samples):
         x = round(65 + 401*i/(days-1), 2)
         if i in (0, (days-1)//2, days-1):
             label = date.fromisoformat(day).strftime('%b %d')
@@ -133,8 +139,16 @@ def chart(dates, weights, days):
             previous = point
         else:
             previous = None
-        table.append(f'<tr><td>{day}</td><td>{number(kg)}</td><td>{number(avg)}</td></tr>')
+        if longer is not None:
+            point = f'{x} {y(longer)}'
+            if long_previous:
+                out.append(f'<path d="M{long_previous}L{point}" stroke="#5b4ca1" stroke-width="2" stroke-dasharray="5 4"/>')
+            dots.append(f'<circle cx="{x}" cy="{y(longer)}" r="1.7" fill="#5b4ca1"><title>{day} · 28-day average {number(longer)} kg · {logged}/28 days</title></circle>')
+            long_previous = point
+        else:
+            long_previous = None
+        table.append(f'<tr><td>{day}</td><td>{number(kg)}</td><td>{number(avg)}</td><td>{number(longer)}</td></tr>')
     out.extend(dots)
-    out.append('</svg><details><summary>Daily values · kg</summary><table><tr><th>Date</th><th>Weight</th><th>7-day avg.</th></tr>'
+    out.append('</svg><p class="muted">Each average uses at least two recorded days in the window. Missing days stay blank.</p><details><summary>Daily values · kg</summary><table><tr><th>Date</th><th>Weight</th><th>7-day avg.</th><th>28-day avg.</th></tr>'
                + ''.join(reversed(table)) + '</table></details></div>')
     return ''.join(out)

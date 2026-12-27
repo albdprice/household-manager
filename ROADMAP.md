@@ -29,11 +29,11 @@ This is the work order. A checked box means the implementation and its local che
 
 ## 2.3 · Health and athletic performance
 
-1. [ ] Use a single daily weight series across Today, Training, check-in and the weekly review. Plot daily measurements, trailing 7-day and 28-day averages, and a longer view. Never fill missing observations with zeros.
+1. [x] Use a single daily weight series across Today, Training, check-in and the weekly review. Plot daily measurements, trailing 7-day and 28-day averages, and a longer view. Never fill missing observations with zeros.
 2. [ ] Add optional body mass to Apple Health and supported CSV imports. Normalize units, preserve the measurement source and timestamp, preview conflicting readings, prevent replay and retain confirmed manual values.
 3. [ ] Compare planned and completed swim, ride, run and strength minutes by week. Show sleep, resting heart rate, HRV by source and method, hydration, steps, protein per kg and fibre. Show observation counts and diary coverage.
 4. [ ] Offer optional waist measurements, energy, mood and soreness. Allow two aligned charts with their own axes, units and gaps. Explain that associations are exploratory.
-5. [ ] Leave calorie targets disabled. Revisit only after sufficient complete intake and activity records and an explicit user decision. Avoid double-counting wearable energy estimates.
+5. [x] Leave calorie targets disabled. Revisit only after sufficient complete intake and activity records and an explicit user decision. Avoid double-counting wearable energy estimates.
 
 **Exit check** — A second import is safe, measurement provenance is visible, and incomplete diaries never bias food averages.
 

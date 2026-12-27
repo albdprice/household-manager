@@ -9,7 +9,7 @@ RECOVERY={'weight_kg':('Weight','kg'),'sleep_hours':('Sleep','h'),'rhr':('Restin
 METRICS={'steps':('Steps','steps'),'water_ml':('Water','mL'),**NUTRIENTS,**RECOVERY,'training_minutes':('Training','min')}
 
 def series(db,end):
-    dates=[(end-timedelta(days=i)).isoformat() for i in reversed(range(36))]
+    dates=[(end-timedelta(days=i)).isoformat() for i in reversed(range(57))]
     records={r['date']:r for r in db.execute('SELECT * FROM daily WHERE date BETWEEN ? AND ?', (dates[0],dates[-1]))}
     values={k:[records[d][k] if d in records else None for d in dates] for k in METRICS if k!='training_minutes'}
     training=dict(db.execute("SELECT date,sum(minutes) FROM training WHERE coalesce(entry_type,'Completed')='Completed' AND date BETWEEN ? AND ? GROUP BY date",(dates[0],dates[-1])))
@@ -177,7 +177,7 @@ def insights(db):
         rows.append(f'<tr><th>{name} ({unit})</th><td>{show(v[k][-1])}</td><td>{mean(7)}</td><td>{mean(28)}</td></tr>')
     out='<article><h2>'+v['status'][-1]+' · food diary</h2><p>Today shows actual entries so far. Food averages include only days marked Complete. Other averages include recorded days only. Training minutes sum completed sessions by day.</p><table><tr><th>Metric</th><th>Today</th><th>7 days · coverage</th><th>28 days · coverage</th></tr>'+''.join(rows)+'</table></article>'
     out+='<article><h3>Last 28 days</h3><div class=habitgrid>'+''.join(chart(k,dates,v,t,28) for k in METRICS)+'</div></article>'
-    long_dates,weights=weighins.history(db,date.today(),96)
+    long_dates,weights=weighins.history(db,date.today(),117)
     out+='<details class="panel"><summary>Weight · last 90 days</summary><p>'+weighins.summary(weights)+'</p><div class="habitgrid">'+weighins.chart(long_dates,weights,90)+'</div></details>'
     return out+'<details><summary>Food diary coverage</summary>'+''.join(f'<p>{d} · {s}</p>' for d,s in reversed(list(zip(dates[-28:],v['status'][-28:]))))+'</details>'
 

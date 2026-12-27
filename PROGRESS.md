@@ -16,6 +16,12 @@ Work through [the roadmap](ROADMAP.md) in order. Each entry below records the ch
 - Added 30, 60 and 90-day Cash calendar shortcuts. Each account uses signed integer-cent movements in the same order as its table. The plotted low starts today after earlier reservations, includes intraday changes and ignores planned credits. The offline snapshot shows 90 days.
 - Tested the SVG, a transfer with an unconfirmed receiving side, planned pay, receipt splits, missing records, stale balances and read-only behaviour. Also checked that a forced database path fails the commit check.
 
+## Weight trends
+
+- Today, Daily check-in, Training and the weekly scorecard read the same weight history. Daily entries take precedence over completed training entries. Planned sessions contribute no readings.
+- Added a 28-day rolling average to the existing daily points, 7-day trend, 90-day view and tabular equivalents. Each window requires two observed days. A day without a reading breaks the chart line. There is no calorie target or automatic exercise adjustment.
+- Checked missing dates, two measurements, same-day precedence, chart markup and Training display using generated examples.
+
 ## Next work
 
 Build the spending calendar, then reconcile category variance and income allocation charts to the ledger. Check refunds, transfers and partial periods before adding scenarios. Keep the independent off-device drill open until a second copy has been restored.

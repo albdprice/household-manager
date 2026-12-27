@@ -469,12 +469,16 @@ if __name__=='__main__':
     dates,v,_=app.daily.series(db,app.date.today())
     assert v['weight_kg'][-3:]==[None,70,70]
     assert weighins.week(v['weight_kg'])==(70,6)
+    assert weighins.rolling([100]+[None]*26+[69,71],28)==(70,2)
+    assert weighins.rolling([70]+[None]*28,28)==(None,0)
+    assert 'Latest weight · 70.0 kg' in app.routines.render(db,'training')
     assert weighins.week([80]+[None]*6+[70])==(None,1)
     assert '-1.00 kg vs previous 7 days (7/7)' in weighins.summary(v['weight_kg'])
     assert 'vs previous' not in weighins.summary([70]*7+[69]*3+[None]*4)
     assert b'6/7 weight' in request('/') and b'90 days' in request('/?page=insights')
     for num in (7,14,28,30):
         plot=weighins.chart(dates,v['weight_kg'],num)
+        assert '28-day average' in plot and '28-day avg.' in plot
         assert '7-day average 70.0 kg' in plot and 'Goal' not in plot
         ElementTree.fromstring(re.search(r'<svg.*?</svg>',plot)[0])
     assert 'weight_kg' not in json.dumps(__import__('briefing').summary(db))
